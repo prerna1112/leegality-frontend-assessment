@@ -203,16 +203,35 @@ export default function ProductDetailPage() {
                 {product.title}
               </h1>
 
-              <div className="flex flex-wrap items-baseline gap-3">
-                <span className="text-2xl font-semibold text-navy-900">
-                  {currency.format(product.price ?? 0)}
-                </span>
-                {/* Rating — mockup format: stars + (4.5). No "· N reviews". */}
-                <RatingStars value={product.rating} />
-              </div>
+              {/* Price block — current + strikethrough MRP + discount badge */}
+              {(() => {
+                const price = Number(product.price ?? 0);
+                const dp = Number(product.discountPercentage ?? 0);
+                const hasDiscount = dp >= 0.5;
+                const mrp = hasDiscount && dp < 100 ? price / (1 - dp / 100) : null;
+                return (
+                  <div className="flex flex-wrap items-baseline gap-3">
+                    <span className="text-3xl font-semibold text-navy-900">
+                      {currency.format(price)}
+                    </span>
+                    {mrp ? (
+                      <span className="text-base text-slate-500 line-through">
+                        {currency.format(mrp)}
+                      </span>
+                    ) : null}
+                    {hasDiscount ? (
+                      <span className="rounded bg-blue-600 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-white">
+                        -{Math.round(dp)}% off
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })()}
 
-              {/* Brand / Category — mockup format: inline "**Brand:** Apple" per
-                  line. Not a dl grid; not slate-styled labels. */}
+              {/* Rating — mockup format: stars + (4.5). md size to pair with hero price. */}
+              <RatingStars value={product.rating} size="md" />
+
+              {/* Brand / Category — inline "**Brand:** Apple" per line (mockup p.5). */}
               <div className="space-y-1 text-sm text-navy-900">
                 <p>
                   <span className="font-semibold">Brand:</span>{' '}
@@ -223,6 +242,47 @@ export default function ProductDetailPage() {
                   <span className="capitalize">{product.category ?? 'N/A'}</span>
                 </p>
               </div>
+
+              {/* Availability — uses both `stock` (count) and `availabilityStatus`
+                  (free-text from DummyJSON). Coloured pill maps status → tone. */}
+              {(() => {
+                const status = product.availabilityStatus;
+                const stock = product.stock;
+                if (!status && stock == null) return null;
+                const tone =
+                  /out\s*of\s*stock/i.test(status ?? '') || stock === 0
+                    ? 'bg-red-100 text-red-700'
+                    : /low\s*stock/i.test(status ?? '')
+                      ? 'bg-amber-100 text-amber-700'
+                      : 'bg-emerald-100 text-emerald-700';
+                return (
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-navy-900">
+                    <span className="font-semibold">Availability:</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}
+                    >
+                      {status || (stock > 0 ? 'In Stock' : 'Out of Stock')}
+                    </span>
+                    {stock != null ? (
+                      <span className="text-slate-500">({stock} in stock)</span>
+                    ) : null}
+                  </p>
+                );
+              })()}
+
+              {/* Tags — small pills */}
+              {Array.isArray(product.tags) && product.tags.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {product.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-slate-200/70 px-2 py-0.5 text-xs text-navy-900"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
 
               <hr className="border-slate-200" />
 
@@ -235,8 +295,81 @@ export default function ProductDetailPage() {
                 </p>
               </div>
 
-              {/* Reviews — mockup p.5: in the right column, below description;
-                  plain stacked list (name + inline stars + comment). No card border. */}
+              {/* Product Details — SKU / weight / dimensions / min order qty */}
+              {(() => {
+                const rows = [];
+                if (product.sku) rows.push(['SKU', product.sku]);
+                if (product.weight != null)
+                  rows.push(['Weight', `${product.weight} g`]);
+                if (product.dimensions) {
+                  const { width, height, depth } = product.dimensions;
+                  if (width != null && height != null && depth != null) {
+                    rows.push([
+                      'Dimensions',
+                      `${width} × ${height} × ${depth} cm`,
+                    ]);
+                  }
+                }
+                if (product.minimumOrderQuantity != null)
+                  rows.push([
+                    'Minimum Order',
+                    `${product.minimumOrderQuantity} unit${product.minimumOrderQuantity === 1 ? '' : 's'}`,
+                  ]);
+                if (rows.length === 0) return null;
+                return (
+                  <>
+                    <hr className="border-slate-200" />
+                    <div>
+                      <h2 className="mb-2 text-lg font-semibold text-navy-900">
+                        Product Details
+                      </h2>
+                      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
+                        {rows.map(([k, v]) => (
+                          <div key={k} className="contents">
+                            <dt className="font-medium text-slate-500">{k}</dt>
+                            <dd className="text-navy-900">{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  </>
+                );
+              })()}
+
+              {/* Shipping & Policies — warranty / shipping / return policy */}
+              {(() => {
+                const rows = [];
+                if (product.shippingInformation)
+                  rows.push(['Shipping', product.shippingInformation]);
+                if (product.warrantyInformation)
+                  rows.push(['Warranty', product.warrantyInformation]);
+                if (product.returnPolicy)
+                  rows.push(['Returns', product.returnPolicy]);
+                if (rows.length === 0) return null;
+                return (
+                  <>
+                    <hr className="border-slate-200" />
+                    <div>
+                      <h2 className="mb-2 text-lg font-semibold text-navy-900">
+                        Shipping &amp; Policies
+                      </h2>
+                      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
+                        {rows.map(([k, v]) => (
+                          <div key={k} className="contents">
+                            <dt className="font-medium text-slate-500">{k}</dt>
+                            <dd className="text-navy-900">{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  </>
+                );
+              })()}
+
+              <hr className="border-slate-200" />
+
+              {/* Reviews — mockup p.5: right column, below description;
+                  plain stacked list (name + inline stars + comment). */}
               {Array.isArray(product.reviews) && product.reviews.length > 0 ? (
                 <section>
                   <h2 className="mb-3 text-lg font-semibold text-navy-900">

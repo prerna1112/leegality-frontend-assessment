@@ -17,10 +17,6 @@ export default function FilterSidebar({
 }) {
   return (
     <div className="space-y-6">
-      <h2 className="text-base font-semibold text-navy-900">
-        <span aria-hidden="true">🔍</span> Filters
-      </h2>
-
       <CategoryFilter
         categories={categories}
         selected={parsedFilters?.category ?? ''}
