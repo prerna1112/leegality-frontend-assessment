@@ -2,8 +2,8 @@
 
 Two-screen Amazon-style product browser built on the DummyJSON API. React 19 + Vite + Tailwind + React Router 7. All filter and pagination state lives in the URL — combined filtering, Back-button persistence, and pagination reset all fall out of that one decision.
 
-**Demo:** _(deploy URL goes here — placeholder until `vercel --prod`)_
-**Repo:** _(this repo URL)_
+**Demo:** https://leegality-frontend-assessment-steel.vercel.app
+**Repo:** https://github.com/prerna1112/leegality-frontend-assessment
 
 ---
 
