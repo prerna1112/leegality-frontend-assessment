@@ -120,41 +120,54 @@ export default function ProductDetailPage() {
           <SkeletonDetail />
         ) : (
           <article className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
-            {/* Image gallery — main image + thumbnail strip */}
-            <div className="space-y-3">
-              <div className="relative aspect-square w-full overflow-hidden rounded-md border border-slate-200 bg-white">
-                {(() => {
-                  const gallery =
-                    Array.isArray(product.images) && product.images.length > 0
-                      ? product.images
-                      : product.thumbnail
-                        ? [product.thumbnail]
-                        : [];
-                  const activeSrc = gallery[activeImageIndex] ?? gallery[0];
-                  if (imageBroken || !activeSrc) {
-                    return (
-                      <div
-                        aria-hidden="true"
-                        className="flex h-full w-full items-center justify-center text-slate-500"
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          width="48"
-                          height="48"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                          <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                          <line x1="12" y1="22.08" x2="12" y2="12" />
-                        </svg>
-                      </div>
-                    );
-                  }
+            {/* Image — single large frame to match mockup p.5. When multiple
+                images exist, subtle overlay arrows cycle through them without
+                disrupting the single-image layout the mockup specifies. */}
+            <div className="relative aspect-square w-full overflow-hidden rounded-md border border-slate-200 bg-white">
+              {(() => {
+                const gallery =
+                  Array.isArray(product.images) && product.images.length > 0
+                    ? product.images
+                    : product.thumbnail
+                      ? [product.thumbnail]
+                      : [];
+                const activeSrc = gallery[activeImageIndex] ?? gallery[0];
+                if (imageBroken || !activeSrc) {
                   return (
+                    <div
+                      aria-hidden="true"
+                      className="flex h-full w-full items-center justify-center text-slate-500"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="48"
+                        height="48"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                        <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                        <line x1="12" y1="22.08" x2="12" y2="12" />
+                      </svg>
+                    </div>
+                  );
+                }
+                const hasMultiple = gallery.length > 1;
+                const goPrev = () => {
+                  setActiveImageIndex(
+                    (i) => (i - 1 + gallery.length) % gallery.length
+                  );
+                  setImageBroken(false);
+                };
+                const goNext = () => {
+                  setActiveImageIndex((i) => (i + 1) % gallery.length);
+                  setImageBroken(false);
+                };
+                return (
+                  <>
                     <img
                       key={activeSrc}
                       src={activeSrc}
@@ -165,50 +178,64 @@ export default function ProductDetailPage() {
                       onError={() => setImageBroken(true)}
                       className="h-full w-full object-contain"
                     />
-                  );
-                })()}
-              </div>
-
-              {Array.isArray(product.images) && product.images.length > 1 ? (
-                <ul
-                  className="flex gap-2 overflow-x-auto pb-1"
-                  aria-label="Product images"
-                >
-                  {product.images.map((src, idx) => {
-                    const active = idx === activeImageIndex;
-                    return (
-                      <li key={`${src}-${idx}`} className="shrink-0">
+                    {hasMultiple ? (
+                      <>
                         <button
                           type="button"
-                          onClick={() => {
-                            setActiveImageIndex(idx);
-                            setImageBroken(false);
-                          }}
-                          aria-label={`Show image ${idx + 1} of ${product.images.length}`}
-                          aria-current={active ? 'true' : undefined}
-                          className={`block h-16 w-16 overflow-hidden rounded-md border bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
-                            active
-                              ? 'border-blue-600 ring-2 ring-blue-600'
-                              : 'border-slate-200 hover:border-slate-500'
-                          }`}
+                          onClick={goPrev}
+                          aria-label="Previous image"
+                          className="absolute start-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-navy-900 shadow-md hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
                         >
-                          <img
-                            src={src}
-                            alt=""
-                            width="64"
-                            height="64"
-                            loading="lazy"
-                            className="h-full w-full object-contain"
-                          />
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            width="20"
+                            height="20"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="15 18 9 12 15 6" />
+                          </svg>
                         </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : null}
+                        <button
+                          type="button"
+                          onClick={goNext}
+                          aria-label="Next image"
+                          className="absolute end-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-navy-900 shadow-md hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            width="20"
+                            height="20"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="9 18 15 12 9 6" />
+                          </svg>
+                        </button>
+                        {/* Image counter — bottom-right, subtle */}
+                        <span
+                          aria-live="polite"
+                          className="absolute end-2 bottom-2 rounded-full bg-navy-900/80 px-2 py-0.5 text-xs font-medium text-white"
+                        >
+                          {activeImageIndex + 1} / {gallery.length}
+                        </span>
+                      </>
+                    ) : null}
+                  </>
+                );
+              })()}
             </div>
 
-            {/* Info */}
+            {/* Right column — title, price, brand, category, description, reviews
+                (mockup p.5: reviews sit BELOW description, in the same column). */}
             <div className="space-y-4">
               <h1
                 ref={h1Ref}
@@ -258,34 +285,34 @@ export default function ProductDetailPage() {
                   {product.description}
                 </p>
               </div>
-            </div>
 
-            {/* Reviews — match mockup p.5: plain list, name + inline stars,
-                then comment below. No card border, no date (not shown in mockup). */}
-            {Array.isArray(product.reviews) && product.reviews.length > 0 ? (
-              <section className="md:col-span-2">
-                <h2 className="mb-3 text-lg font-semibold text-navy-900">
-                  Reviews
-                </h2>
-                <ul className="space-y-5">
-                  {product.reviews.map((r, idx) => (
-                    // Array index is the only stable key here — DummyJSON
-                    // review entries have no id. Documented per plan §9b.18.
-                    <li key={idx}>
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm font-semibold text-navy-900">
-                          {r.reviewerName || 'Anonymous'}
-                        </span>
-                        <RatingStars value={r.rating} />
-                      </div>
-                      <p className="mt-1 text-sm leading-relaxed text-slate-500">
-                        {r.comment}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
+              {/* Reviews — match mockup p.5: in the right column, below
+                  description; plain stacked list (name + inline stars + comment). */}
+              {Array.isArray(product.reviews) && product.reviews.length > 0 ? (
+                <section>
+                  <h2 className="mb-3 text-lg font-semibold text-navy-900">
+                    Reviews
+                  </h2>
+                  <ul className="space-y-5">
+                    {product.reviews.map((r, idx) => (
+                      // Array index is the only stable key here — DummyJSON
+                      // review entries have no id. Documented per plan §9b.18.
+                      <li key={idx}>
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm font-semibold text-navy-900">
+                            {r.reviewerName || 'Anonymous'}
+                          </span>
+                          <RatingStars value={r.rating} />
+                        </div>
+                        <p className="mt-1 text-sm leading-relaxed text-slate-500">
+                          {r.comment}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+            </div>
           </article>
         )}
       </main>
