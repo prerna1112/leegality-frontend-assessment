@@ -10,12 +10,13 @@ export default function Navbar({ children, onMenuClick }) {
         aria-label="primary"
         className="mx-auto flex h-14 items-center gap-2 px-3 sm:px-4"
       >
-        {/* Hamburger — visible <md, opens filter drawer in parent. */}
+        {/* Hamburger — visible all sizes. On <md it opens the filter drawer;
+            on md+ it toggles the desktop sidebar visibility (mockup p.2 vs p.3). */}
         <button
           type="button"
           onClick={onMenuClick}
-          aria-label="Open filters menu"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-md text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-900 md:hidden"
+          aria-label="Toggle filters"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-md text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-900"
         >
           <svg
             aria-hidden="true"

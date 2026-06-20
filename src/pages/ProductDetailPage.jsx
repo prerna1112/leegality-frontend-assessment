@@ -32,19 +32,6 @@ const currency = new Intl.NumberFormat('en-US', {
   currency: 'USD',
 });
 
-const dateFormatter = new Intl.DateTimeFormat('en-US', {
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-});
-
-function formatReviewDate(value) {
-  if (!value) return 'Recent';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return 'Recent';
-  return dateFormatter.format(d);
-}
-
 export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -218,30 +205,25 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            {/* Reviews — full width */}
+            {/* Reviews — match mockup p.5: plain list, name + inline stars,
+                then comment below. No card border, no date (not shown in mockup). */}
             {Array.isArray(product.reviews) && product.reviews.length > 0 ? (
               <section className="md:col-span-2">
                 <h2 className="mb-3 text-lg font-semibold text-navy-900">
                   Reviews
                 </h2>
-                <ul className="space-y-4">
+                <ul className="space-y-5">
                   {product.reviews.map((r, idx) => (
                     // Array index is the only stable key here — DummyJSON
                     // review entries have no id. Documented per plan §9b.18.
-                    <li
-                      key={idx}
-                      className="rounded-md border border-slate-200 bg-white p-4"
-                    >
-                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-medium text-navy-900">
+                    <li key={idx}>
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-semibold text-navy-900">
                           {r.reviewerName || 'Anonymous'}
                         </span>
-                        <span className="text-xs text-slate-500">
-                          {formatReviewDate(r.date)}
-                        </span>
+                        <RatingStars value={r.rating} />
                       </div>
-                      <RatingStars value={r.rating} />
-                      <p className="mt-2 text-sm text-slate-500">
+                      <p className="mt-1 text-sm leading-relaxed text-slate-500">
                         {r.comment}
                       </p>
                     </li>

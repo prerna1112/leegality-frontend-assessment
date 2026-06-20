@@ -2,13 +2,14 @@
 // loading/error (plan §9b.3, §9b.11, §9b.21).
 //
 // What this hook decides:
-//   * Server-paginated `getProducts` when there is NO client-side filter
-//     (no price, no brand, no search).
-//   * `getAllProducts` (limit=0 + slim select) when ANY client-side filter
-//     is active — the page needs the whole window to filter + paginate.
-//   * `getProductsByCategory` when category is set; if a client filter is
-//     also active, we still fetch the full category set (DummyJSON returns
-//     it by default — same shape, no special branch needed).
+//   * `getProductsByCategory` when category is set — returns the full category.
+//   * `getAllProducts` (limit=0 + slim select) otherwise — returns the full
+//     catalogue so the page can paginate over the complete set.
+//
+// We always fetch the full window (per plan §9b.1 — small dataset, slim
+// select). This unifies pagination across filtered/unfiltered states and
+// fixes the bug where server-paginated mode showed a tiny `total` instead
+// of the real catalogue size.
 //
 // What this hook does NOT do: filter, paginate, write URL params. Those
 // belong to the page (`useMemo` over `filterProducts(...)`) and to
@@ -17,21 +18,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   getAllProducts,
-  getProducts,
   getProductsByCategory,
 } from '../api/products.js';
 import { canonicalKey } from '../utils/parseParams.js';
-
-const PAGE_SIZE = 20;
-
-function hasClientFilter(filters) {
-  return Boolean(
-    filters.minPrice != null ||
-      filters.maxPrice != null ||
-      (filters.brands && filters.brands.length > 0) ||
-      (filters.q && filters.q.length > 0)
-  );
-}
 
 export function useProducts(filters) {
   const [data, setData] = useState([]);
@@ -46,25 +35,9 @@ export function useProducts(filters) {
   useEffect(() => {
     const ac = new AbortController();
 
-    const clientFilterActive = hasClientFilter(filters);
-
-    let promise;
-    if (filters.category) {
-      // Category endpoint returns ALL items in that category, regardless of
-      // whether we plan to filter further — perfect for both branches.
-      promise = getProductsByCategory(filters.category, { signal: ac.signal });
-    } else if (clientFilterActive) {
-      // Fetch the whole catalogue (slim projection) to filter client-side.
-      promise = getAllProducts({ signal: ac.signal });
-    } else {
-      // Pure server pagination.
-      const skip = (filters.page - 1) * PAGE_SIZE;
-      promise = getProducts({
-        limit: PAGE_SIZE,
-        skip,
-        signal: ac.signal,
-      });
-    }
+    const promise = filters.category
+      ? getProductsByCategory(filters.category, { signal: ac.signal })
+      : getAllProducts({ signal: ac.signal });
 
     // Mark loading/clear-error asynchronously so we don't synchronously
     // setState inside the effect body (React 19 lint rule

@@ -36,7 +36,7 @@ import { useUpdateParams } from '../hooks/useUpdateParams';
 import { filterProducts, paginate } from '../utils/filters';
 import { canonicalKey, parseParams } from '../utils/parseParams';
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 8;
 const SKELETON_DELAY_MS = 150;
 
 // Title Case + trim — display canonical per plan §9b.16.
@@ -190,9 +190,22 @@ export default function ProductListingPage() {
     };
   }, [loading]);
 
-  // ── Drawer state (mobile) ────────────────────────────────────────────────
+  // ── Sidebar visibility ────────────────────────────────────────────────────
+  // Two states, one button: on `md+` viewports the hamburger toggles the
+  // desktop sidebar; on `<md` it opens the mobile drawer. Matches mockup p.2
+  // (collapsed) vs p.3 (expanded).
+  const [desktopSidebarVisible, setDesktopSidebarVisible] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const openDrawer = () => setDrawerOpen(true);
+  const toggleSidebar = () => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(min-width: 768px)').matches
+    ) {
+      setDesktopSidebarVisible((v) => !v);
+    } else {
+      setDrawerOpen((o) => !o);
+    }
+  };
   const closeDrawer = () => setDrawerOpen(false);
 
   // ── Render ───────────────────────────────────────────────────────────────
@@ -224,13 +237,17 @@ export default function ProductListingPage() {
 
   return (
     <>
-      <Navbar onMenuClick={openDrawer}>
+      <Navbar onMenuClick={toggleSidebar}>
         <SearchBar onSearch={onSearch} />
       </Navbar>
 
       <div className="flex">
-        {/* Desktop sidebar */}
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-4 md:block">
+        {/* Desktop sidebar — toggled by the hamburger on md+; mockup p.2 vs p.3 */}
+        <aside
+          className={`sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-4 ${
+            desktopSidebarVisible ? 'md:block' : 'md:hidden'
+          }`}
+        >
           <FilterSidebar {...sidebarProps} />
         </aside>
 
