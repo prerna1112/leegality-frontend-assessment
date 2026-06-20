@@ -295,6 +295,36 @@ export default function ProductDetailPage() {
                 </p>
               </div>
 
+              {/* Reviews — directly below Description (mockup p.5).
+                  Product Details + Shipping & Policies follow at the bottom. */}
+              {Array.isArray(product.reviews) && product.reviews.length > 0 ? (
+                <>
+                  <hr className="border-slate-200" />
+                  <section>
+                    <h2 className="mb-3 text-lg font-semibold text-navy-900">
+                      Reviews
+                    </h2>
+                    <ul className="space-y-4">
+                      {product.reviews.map((r, idx) => (
+                        // Array index is the only stable key here — DummyJSON
+                        // review entries have no id. Documented per plan §9b.18.
+                        <li key={idx}>
+                          <div className="flex items-center gap-3">
+                            <span className="text-sm font-semibold text-navy-900">
+                              {r.reviewerName || 'Anonymous'}
+                            </span>
+                            <RatingStars value={r.rating} />
+                          </div>
+                          <p className="mt-1 text-sm leading-relaxed text-navy-900">
+                            {r.comment}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </>
+              ) : null}
+
               {/* Product Details — SKU / weight / dimensions / min order qty */}
               {(() => {
                 const rows = [];
@@ -365,35 +395,6 @@ export default function ProductDetailPage() {
                   </>
                 );
               })()}
-
-              <hr className="border-slate-200" />
-
-              {/* Reviews — mockup p.5: right column, below description;
-                  plain stacked list (name + inline stars + comment). */}
-              {Array.isArray(product.reviews) && product.reviews.length > 0 ? (
-                <section>
-                  <h2 className="mb-3 text-lg font-semibold text-navy-900">
-                    Reviews
-                  </h2>
-                  <ul className="space-y-4">
-                    {product.reviews.map((r, idx) => (
-                      // Array index is the only stable key here — DummyJSON
-                      // review entries have no id. Documented per plan §9b.18.
-                      <li key={idx}>
-                        <div className="flex items-center gap-3">
-                          <span className="text-sm font-semibold text-navy-900">
-                            {r.reviewerName || 'Anonymous'}
-                          </span>
-                          <RatingStars value={r.rating} />
-                        </div>
-                        <p className="mt-1 text-sm leading-relaxed text-navy-900">
-                          {r.comment}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
             </div>
           </article>
         )}
