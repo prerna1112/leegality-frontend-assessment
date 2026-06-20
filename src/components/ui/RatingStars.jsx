@@ -1,10 +1,13 @@
-// 5-star renderer. Inline SVG (emoji rendering varies per OS — plan brief).
-// Partial fill uses a clipped overlay so 4.3 looks like 4.3, not 4 or 5.
+// 5-star renderer. Each star is rendered as its own self-contained
+// grey-base + clipped-gold-overlay pair, so partial fills (4.3, 2.7, etc.)
+// look exactly right and the layout never depends on logical-CSS classes
+// like `start-*` that may not be processed by all Tailwind configs.
+//
 // The wrapping span carries the human-readable aria-label; the stars are
 // aria-hidden so AT users get one clear announcement.
 //
-// `size` prop controls star + text size so the same component can pair with
-// card-size price (sm), reviewer name (sm), or detail-page hero price (md/lg).
+// `size` prop controls star + text size so the same component pairs with
+// a card price (sm), reviewer rows (sm), or detail-page hero price (md/lg).
 
 const STAR_PATH =
   'M12 2l2.95 6.66 7.05.62-5.36 4.78 1.64 6.94L12 17.27 5.72 21l1.64-6.94L2 9.28l7.05-.62L12 2z';
@@ -15,28 +18,59 @@ const SIZES = {
   lg: { star: 24, text: 'text-base', gap: 'gap-2' },
 };
 
-function Star({ filled, pixels }) {
+function StarSvg({ pixels, gold }) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
       width={pixels}
       height={pixels}
-      // slate-300 has noticeably better contrast on white than slate-200
-      // without overpowering the gold-filled portion next to it.
-      className={filled ? 'text-amber-500' : 'text-slate-300'}
+      className={gold ? 'text-amber-500' : 'text-slate-300'}
       fill="currentColor"
+      // block prevents the SVG sitting on a text baseline and adding ghost
+      // height to its parent — keeps each star's bounding box exactly pixels x pixels.
+      style={{ display: 'block' }}
     >
       <path d={STAR_PATH} />
     </svg>
   );
 }
 
+// One star = grey base + (optional) clipped gold overlay on top.
+// fillPercent: 0..100 — controls how much of the gold star is visible.
+function Star({ fillPercent, pixels }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative inline-block"
+      style={{ width: pixels, height: pixels }}
+    >
+      <StarSvg pixels={pixels} gold={false} />
+      {fillPercent > 0 ? (
+        <span
+          className="absolute top-0 left-0 overflow-hidden"
+          style={{ width: `${fillPercent}%`, height: pixels }}
+        >
+          <StarSvg pixels={pixels} gold />
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export default function RatingStars({ value = 0, count, size = 'sm' }) {
   const { star: starPx, text: textCls, gap: gapCls } = SIZES[size] ?? SIZES.sm;
   const v = Math.max(0, Math.min(5, Number(value) || 0));
-  const fullFraction = v / 5;
   const display = v.toFixed(1);
+
+  // For each index 0..4, the fill % is the portion of that star that should
+  // be gold: full if v >= i+1, partial if v sits between i and i+1, else 0.
+  const fills = [0, 1, 2, 3, 4].map((i) => {
+    const remaining = v - i;
+    if (remaining >= 1) return 100;
+    if (remaining > 0) return Math.round(remaining * 100);
+    return 0;
+  });
 
   return (
     <span
@@ -48,22 +82,10 @@ export default function RatingStars({ value = 0, count, size = 'sm' }) {
       }
       className={`inline-flex items-center align-middle ${gapCls}`}
     >
-      {/* Two-layer: grey base + clipped gold overlay = pixel-accurate partial fill */}
-      <span className="relative inline-flex leading-none">
-        <span aria-hidden="true" className="inline-flex">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Star key={`empty-${i}`} filled={false} pixels={starPx} />
-          ))}
-        </span>
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-0 start-0 inline-flex overflow-hidden"
-          style={{ width: `${fullFraction * 100}%` }}
-        >
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Star key={`full-${i}`} filled pixels={starPx} />
-          ))}
-        </span>
+      <span className="inline-flex gap-0.5">
+        {fills.map((pct, i) => (
+          <Star key={i} fillPercent={pct} pixels={starPx} />
+        ))}
       </span>
       <span className={`${textCls} text-slate-500`}>
         ({display}
