@@ -263,8 +263,6 @@ export default function ProductListingPage() {
               categoryDisplay={
                 categories?.find((c) => c.slug === parsedFilters.category)?.name
               }
-              totalResults={filtered.length}
-              totalAvailable={(data ?? []).length}
               onRemove={onChipRemove}
               onClearAll={clearAll}
             />
