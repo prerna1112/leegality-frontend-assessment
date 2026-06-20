@@ -348,39 +348,29 @@ describe('ProductListingPage (integration)', () => {
   });
 
   it('search keystroke updates URL with q=… and resets page to 1', async () => {
-    // Fake timers so we can advance the 300ms debounce deterministically.
-    vi.useFakeTimers();
-    try {
-      renderAt('/?page=2');
+    // Use real timers + real userEvent; waitFor handles the 300ms debounce window.
+    // Mixing fake timers with userEvent v14 is fragile under React 19 + jsdom;
+    // 300ms is short enough that real timers don't slow the suite.
+    renderAt('/?page=2');
 
-      // Drain the initial fetch with fake timers in play.
-      await vi.runAllTimersAsync();
+    const searchInput = await screen.findByRole('searchbox', {
+      name: /search products/i,
+    });
 
-      const searchInput = await screen.findByRole('searchbox', {
-        name: /search products/i,
-      });
+    const user = userEvent.setup();
+    await user.type(searchInput, 'iphone');
 
-      // userEvent v14 needs an advanceTimers shim to play with fake timers.
-      const user = userEvent.setup({
-        advanceTimers: vi.advanceTimersByTime.bind(vi),
-      });
-      await user.type(searchInput, 'iphone');
-
-      // Past the 300ms debounce window.
-      await vi.advanceTimersByTimeAsync(350);
-      await vi.runAllTimersAsync();
-
-      await waitFor(() => {
+    await waitFor(
+      () => {
         const titles = visibleProductTitles();
         // Only iPhone-titled products survive a title `includes('iphone')`.
         expect(titles.sort()).toEqual(['iPhone 14', 'iPhone SE'].sort());
-      });
+      },
+      { timeout: 2000 },
+    );
 
-      // page=2 is gone (reset on filter change).
-      expect(screen.queryByRole('button', { name: /go to page 2/i })).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    // page=2 is gone (reset on filter change).
+    expect(screen.queryByRole('button', { name: /go to page 2/i })).toBeNull();
   });
 });
 
