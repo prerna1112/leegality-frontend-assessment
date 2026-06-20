@@ -36,7 +36,7 @@ import { useUpdateParams } from '../hooks/useUpdateParams';
 import { filterProducts, paginate } from '../utils/filters';
 import { canonicalKey, parseParams } from '../utils/parseParams';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 30;
 const SKELETON_DELAY_MS = 150;
 
 // Title Case + trim — display canonical per plan §9b.16.
@@ -241,7 +241,7 @@ export default function ProductListingPage() {
         <SearchBar onSearch={onSearch} />
       </Navbar>
 
-      <div className="flex">
+      <div className="flex min-h-[calc(100vh-3.5rem)]">
         {/* Desktop sidebar — toggled by the hamburger on md+; mockup p.2 vs p.3 */}
         <aside
           className={`sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-4 ${
@@ -256,27 +256,29 @@ export default function ProductListingPage() {
           <FilterSidebar {...sidebarProps} />
         </Drawer>
 
-        <main className="flex-1 p-4">
-          <AppliedFiltersBar
-            filters={parsedFilters}
-            categoryDisplay={
-              categories?.find((c) => c.slug === parsedFilters.category)?.name
-            }
-            totalResults={filtered.length}
-            totalAvailable={(data ?? []).length}
-            onRemove={onChipRemove}
-            onClearAll={clearAll}
-          />
-
-          <div className="min-h-[40vh]">{main}</div>
-
-          {!loading && !error && totalPages > 1 ? (
-            <Pagination
-              page={clampedPage}
-              totalPages={totalPages}
-              onPageChange={onPageChange}
+        <main className="min-w-0 flex-1 px-3 py-4 sm:px-4 lg:px-6">
+          <div className="mx-auto w-full max-w-7xl">
+            <AppliedFiltersBar
+              filters={parsedFilters}
+              categoryDisplay={
+                categories?.find((c) => c.slug === parsedFilters.category)?.name
+              }
+              totalResults={filtered.length}
+              totalAvailable={(data ?? []).length}
+              onRemove={onChipRemove}
+              onClearAll={clearAll}
             />
-          ) : null}
+
+            <div className="min-h-[40vh] py-4">{main}</div>
+
+            {!loading && !error && totalPages > 1 ? (
+              <Pagination
+                page={clampedPage}
+                totalPages={totalPages}
+                onPageChange={onPageChange}
+              />
+            ) : null}
+          </div>
         </main>
       </div>
     </>

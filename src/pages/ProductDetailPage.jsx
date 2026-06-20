@@ -43,6 +43,7 @@ export default function ProductDetailPage() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const [imageBroken, setImageBroken] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const h1Ref = useRef(null);
 
   useEffect(() => {
@@ -53,6 +54,7 @@ export default function ProductDetailPage() {
     queueMicrotask(() => {
       if (ac.signal.aborted) return;
       setImageBroken(false);
+      setActiveImageIndex(0);
       setLoading(true);
       setError(null);
     });
@@ -118,39 +120,92 @@ export default function ProductDetailPage() {
           <SkeletonDetail />
         ) : (
           <article className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
-            {/* Image */}
-            <div className="relative aspect-square w-full overflow-hidden rounded-md border border-slate-200 bg-white">
-              {imageBroken || !product.thumbnail ? (
-                <div
-                  aria-hidden="true"
-                  className="flex h-full w-full items-center justify-center text-slate-500"
+            {/* Image gallery — main image + thumbnail strip */}
+            <div className="space-y-3">
+              <div className="relative aspect-square w-full overflow-hidden rounded-md border border-slate-200 bg-white">
+                {(() => {
+                  const gallery =
+                    Array.isArray(product.images) && product.images.length > 0
+                      ? product.images
+                      : product.thumbnail
+                        ? [product.thumbnail]
+                        : [];
+                  const activeSrc = gallery[activeImageIndex] ?? gallery[0];
+                  if (imageBroken || !activeSrc) {
+                    return (
+                      <div
+                        aria-hidden="true"
+                        className="flex h-full w-full items-center justify-center text-slate-500"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="48"
+                          height="48"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                          <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                          <line x1="12" y1="22.08" x2="12" y2="12" />
+                        </svg>
+                      </div>
+                    );
+                  }
+                  return (
+                    <img
+                      key={activeSrc}
+                      src={activeSrc}
+                      alt={product.title}
+                      width="600"
+                      height="600"
+                      loading="eager"
+                      onError={() => setImageBroken(true)}
+                      className="h-full w-full object-contain"
+                    />
+                  );
+                })()}
+              </div>
+
+              {Array.isArray(product.images) && product.images.length > 1 ? (
+                <ul
+                  className="flex gap-2 overflow-x-auto pb-1"
+                  aria-label="Product images"
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="48"
-                    height="48"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                    <line x1="12" y1="22.08" x2="12" y2="12" />
-                  </svg>
-                </div>
-              ) : (
-                <img
-                  src={product.images?.[0] || product.thumbnail}
-                  alt={product.title}
-                  width="600"
-                  height="600"
-                  loading="eager"
-                  onError={() => setImageBroken(true)}
-                  className="h-full w-full object-contain"
-                />
-              )}
+                  {product.images.map((src, idx) => {
+                    const active = idx === activeImageIndex;
+                    return (
+                      <li key={`${src}-${idx}`} className="shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveImageIndex(idx);
+                            setImageBroken(false);
+                          }}
+                          aria-label={`Show image ${idx + 1} of ${product.images.length}`}
+                          aria-current={active ? 'true' : undefined}
+                          className={`block h-16 w-16 overflow-hidden rounded-md border bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+                            active
+                              ? 'border-blue-600 ring-2 ring-blue-600'
+                              : 'border-slate-200 hover:border-slate-500'
+                          }`}
+                        >
+                          <img
+                            src={src}
+                            alt=""
+                            width="64"
+                            height="64"
+                            loading="lazy"
+                            className="h-full w-full object-contain"
+                          />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
             </div>
 
             {/* Info */}

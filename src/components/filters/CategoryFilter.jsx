@@ -67,42 +67,46 @@ export default function CategoryFilter({ categories, selected, onChange }) {
         Categories
       </p>
 
-      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-navy-900">
-        <input
-          type="radio"
-          name="category"
-          value=""
-          checked={value === ''}
-          onChange={() => onChange?.('')}
-          className="h-4 w-4 accent-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-        />
-        <span>All categories</span>
-      </label>
+      {/* Nested scroll matches BrandFilter — keeps the sidebar layout stable
+          regardless of how many categories the API returns. */}
+      <div className="max-h-64 space-y-1 overflow-y-auto pe-1">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-navy-900">
+          <input
+            type="radio"
+            name="category"
+            value=""
+            checked={value === ''}
+            onChange={() => onChange?.('')}
+            className="h-4 w-4 accent-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          />
+          <span>All categories</span>
+        </label>
 
-      {visible.map((cat) => {
-        const slug = cat.slug ?? cat;
-        const name = cat.name ?? cat.slug ?? cat;
-        return (
-          <label
-            key={slug}
-            className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-navy-900"
-          >
-            <input
-              type="radio"
-              name="category"
-              value={slug}
-              checked={value === slug}
-              onChange={() => onChange?.(slug)}
-              className="h-4 w-4 accent-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-            />
-            <span className="capitalize">{name}</span>
-          </label>
-        );
-      })}
+        {visible.map((cat) => {
+          const slug = cat.slug ?? cat;
+          const name = cat.name ?? cat.slug ?? cat;
+          return (
+            <label
+              key={slug}
+              className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-navy-900"
+            >
+              <input
+                type="radio"
+                name="category"
+                value={slug}
+                checked={value === slug}
+                onChange={() => onChange?.(slug)}
+                className="h-4 w-4 accent-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+              />
+              <span className="capitalize">{name}</span>
+            </label>
+          );
+        })}
 
-      {query.trim() && visible.length === 0 ? (
-        <p className="py-2 text-xs text-slate-500">No categories match.</p>
-      ) : null}
+        {query.trim() && visible.length === 0 ? (
+          <p className="py-2 text-xs text-slate-500">No categories match.</p>
+        ) : null}
+      </div>
     </fieldset>
   );
 }

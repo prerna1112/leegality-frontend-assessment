@@ -17,7 +17,7 @@ export default function BrandFilter({ brands, selected, onChange }) {
       {!brands || brands.length === 0 ? (
         <p className="text-xs text-slate-500">No brands in current set</p>
       ) : (
-        <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
+        <div className="max-h-64 space-y-1 overflow-y-auto pe-1">
           {brands.map((brand) => {
             const key = brand.trim().toLowerCase();
             const checked = selectedSet.has(key);

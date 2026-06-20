@@ -1,8 +1,27 @@
-// Flat-list pagination per plan §11 cut #1. Truncation can land later
-// behind the same prop signature.
+// Windowed pagination — shows at most WINDOW_SIZE page numbers centered on
+// the current page, with Prev/Next arrows. Matches the mockup behaviour:
+// pages 1–5 visible initially; as the user advances past the centre of the
+// window, the window slides forward to keep the current page in view.
 //
-// Hides itself when totalPages <= 1 — keeps the grid clean and prevents the
-// "1 of 1" eyesore from the brief mockup.
+// Example (total = 25, WINDOW_SIZE = 5):
+//   page 1 → [1 2 3 4 5] →
+//   page 3 → [1 2 3 4 5] →
+//   page 5 → [3 4 5 6 7] →
+//   page 23 → [21 22 23 24 25]
+//
+// Hides itself when totalPages <= 1.
+
+const WINDOW_SIZE = 5;
+
+function buildWindow(current, total) {
+  if (total <= WINDOW_SIZE) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  let start = current - Math.floor(WINDOW_SIZE / 2);
+  if (start < 1) start = 1;
+  if (start + WINDOW_SIZE - 1 > total) start = total - WINDOW_SIZE + 1;
+  return Array.from({ length: WINDOW_SIZE }, (_, i) => start + i);
+}
 
 export default function Pagination({ page, totalPages, onPageChange }) {
   if (!totalPages || totalPages <= 1) return null;
@@ -13,7 +32,7 @@ export default function Pagination({ page, totalPages, onPageChange }) {
     onPageChange?.(p);
   };
 
-  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+  const window = buildWindow(safePage, totalPages);
 
   const baseBtn =
     'inline-flex items-center justify-center min-h-11 min-w-11 px-3 text-sm font-medium rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2';
@@ -23,7 +42,7 @@ export default function Pagination({ page, totalPages, onPageChange }) {
   return (
     <nav
       aria-label="Pagination"
-      className="flex items-center justify-center gap-1 py-4"
+      className="flex flex-wrap items-center justify-center gap-1 py-4"
     >
       <button
         type="button"
@@ -38,7 +57,7 @@ export default function Pagination({ page, totalPages, onPageChange }) {
         Previous
       </button>
 
-      {pages.map((p) => {
+      {window.map((p) => {
         const active = p === safePage;
         return (
           <button
@@ -48,9 +67,7 @@ export default function Pagination({ page, totalPages, onPageChange }) {
             aria-label={active ? undefined : `Go to page ${p}`}
             aria-current={active ? 'page' : undefined}
             className={`${baseBtn} ${
-              active
-                ? 'bg-blue-600 text-white'
-                : inactiveBtn
+              active ? 'bg-blue-600 text-white' : inactiveBtn
             }`}
           >
             {p}
