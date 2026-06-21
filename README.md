@@ -7,7 +7,7 @@ Two-screen Amazon-style product browser built on the DummyJSON API. React 19 + V
 
 ---
 
-## Setup
+## Setup instructions
 
 ```bash
 npm install
@@ -21,7 +21,7 @@ Requires Node 20 (see `.nvmrc`).
 
 ---
 
-## Architecture decisions
+## Architectural decisions
 
 (One paragraph per item — terse.)
 
@@ -33,25 +33,27 @@ Requires Node 20 (see `.nvmrc`).
 - **Brand reconciliation.** Switching category re-derives the available brand set and prunes the URL `brand` param to brands that exist in the new set — avoids the "Apple checked, no matches" dead-end. Implemented with `lastReconciledRef` to survive React 18/19 StrictMode double-invoke.
 - **Page clamp.** When a filter narrows the set below the current page, the page is clamped and the URL is rewritten with `replace: true`.
 - **Component layering.** `api/` → `hooks/` → `utils/` (pure) → `components/{layout,filters,product,ui}/` → `pages/`. Pages compose; everything below is reusable.
-- **Accessibility.** Semantic landmarks, focus-visible rings, 44×44 touch targets, `aria-live` result count, `aria-current` pagination, `motion-safe:` animation gating. Goal: axe-clean.
+- **Accessibility.** Semantic landmarks, focus-visible rings, 44×44 touch targets, `aria-current` pagination, `aria-modal` + `inert` drawer, focus moved to detail-page `<h1>` on mount, `motion-safe:` animation gating. Goal: axe-clean.
 - **No heavy UI library.** Tailwind for utilities; all components hand-built. Brief's constraint honored.
 
 ---
 
-## Assumptions
+## Assumptions made
 
 - Price + brand + search filtering runs client-side over the full DummyJSON product set with a slim `select` projection (~6 fields/product). Acceptable at this scale; the README under "Known limitations" lists the threshold.
 - Brand list is derived from products that have a `brand` field — many DummyJSON products don't, so the brand filter has lower coverage than category.
 - Navbar cart / smiley / user icons are decorative — no cart in scope.
-- Detail page shows a single product image (mockup shows one; gallery deferred).
+- Detail-page image gallery navigates via Prev/Next pagination below the image (matches the mockup's pagination strip). Hidden when the product has only one image.
 - Search is title-only (case-insensitive).
+- Pagination shows a sliding 5-page window centered on the current page, with `← Previous` / `Next →` controls (matches mockup pagination).
+- The mockup's "🔍 Filters" label appears inline with the applied-filter chips, not in the sidebar.
 
 ---
 
 ## Known limitations
 
 - Fetch-all strategy holds to ~1–2k products; beyond that, price/brand/search would move server-side.
-- No Prev/Next product pager on detail page (deferred — would require `sessionStorage` of the filtered ID list).
+- No Prev/Next *product* pager (i.e., navigate between products at the detail page) — only the *image* gallery pager exists. Cross-product navigation would require `sessionStorage` of the filtered ID list.
 - No infinite scroll / virtualization (not needed at current scale).
 - No TypeScript — `parseParams` + API responses are the boundaries it would earn its weight at.
 - No CI (`.github/workflows/ci.yml` is documented but not wired — would run lint + test + build on push).
@@ -59,7 +61,7 @@ Requires Node 20 (see `.nvmrc`).
 
 ---
 
-## Improvements with more time
+## Improvements if given more time
 
 - React Query for caching/dedupe/retries (hook signature already stable — drop-in migration).
 - Cart with optimistic updates + multi-tab sync via `BroadcastChannel`.
